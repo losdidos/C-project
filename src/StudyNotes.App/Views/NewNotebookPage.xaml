@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+	xmlns:vm="clr-namespace:StudyNotes.App.ViewModels"
+	x:Class="StudyNotes.App.Views.NewNotebookPage"
+	x:DataType="vm:NewNotebookViewModel"
+	Title="New notebook">
+
+	<ScrollView>
+		<VerticalStackLayout Padding="20" Spacing="12" MaximumWidthRequest="500">
+
+			<Label Text="Name" FontAttributes="Bold" />
+			<Entry Placeholder="For example: Statistics week 3" Text="{Binding Name}" />
+
+			<Label Text="PDF" FontAttributes="Bold" />
+			<Picker Title="Choose a PDF you already uploaded" ItemsSource="{Binding Pdfs}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedPdf}" />
+			<Button Text="Or upload a new PDF" Command="{Binding UploadPdfCommand}" BackgroundColor="Gray" />
+
+			<Label Text="{Binding ErrorMessage}" TextColor="Red" />
+
+			<Button Text="Create notebook" Command="{Binding CreateCommand}" />
+
+		</VerticalStackLayout>
+	</ScrollView>
+
+</ContentPage>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+	xmlns:vm="clr-namespace:StudyNotes.App.ViewModels"
+	xmlns:shared="clr-namespace:StudyNotes.Shared;assembly=StudyNotes.Shared"
+	x:Class="StudyNotes.App.Views.PdfListPage"
+	x:DataType="vm:PdfListViewModel"
+	Title="My PDFs">
+
+	<Grid RowDefinitions="Auto,Auto,*" Padding="15" RowSpacing="10">
+
+		<Button Grid.Row="0" Text="Upload PDF" Command="{Binding UploadCommand}" HorizontalOptions="Start" />
+
+		<Label Grid.Row="1" Text="{Binding ErrorMessage}" TextColor="Red" />
+
+		<CollectionView Grid.Row="2" ItemsSource="{Binding Pdfs}">
+			<CollectionView.EmptyView>
+				<Label Text="No PDFs yet. Press 'Upload PDF' to add one (max 50 MB)." Margin="0,20" HorizontalOptions="Center" />
+			</CollectionView.EmptyView>
+			<CollectionView.ItemTemplate>
+				<DataTemplate x:DataType="shared:PdfDto">
+					<Border Padding="12" Margin="0,0,0,8" StrokeShape="RoundRectangle 8">
+						<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+							<VerticalStackLayout Grid.Column="0" VerticalOptions="Center">
+								<Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold" />
+								<Label Text="{Binding UploadedAt, StringFormat='Uploaded {0:dd/MM/yyyy HH:mm}'}" TextColor="Gray" />
+							</VerticalStackLayout>
+							<Button Grid.Column="1" Text="Rename" Command="{Binding RenameCommand, Source={RelativeSource AncestorType={x:Type vm:PdfListViewModel}}, x:DataType=vm:PdfListViewModel}" CommandParameter="{Binding .}" />
+							<Button Grid.Column="2" Text="Delete" BackgroundColor="DarkRed" Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type vm:PdfListViewModel}}, x:DataType=vm:PdfListViewModel}" CommandParameter="{Binding .}" />
+						</Grid>
+					</Border>
+				</DataTemplate>
+			</CollectionView.ItemTemplate>
+		</CollectionView>
+
+	</Grid>
+
+</ContentPage>

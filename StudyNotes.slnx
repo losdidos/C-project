@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StudyNotes.App/StudyNotes.App.csproj" />
+    <Project Path="src/StudyNotes.Shared/StudyNotes.Shared.csproj" />
+  </Folder>
+</Solution>

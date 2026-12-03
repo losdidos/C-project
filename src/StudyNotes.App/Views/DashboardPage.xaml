@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+	xmlns:vm="clr-namespace:StudyNotes.App.ViewModels"
+	xmlns:shared="clr-namespace:StudyNotes.Shared;assembly=StudyNotes.Shared"
+	x:Class="StudyNotes.App.Views.DashboardPage"
+	x:DataType="vm:DashboardViewModel"
+	Title="My notebooks">
+
+	<Grid RowDefinitions="Auto,Auto,*" Padding="15" RowSpacing="10">
+
+		<FlexLayout Grid.Row="0" Wrap="Wrap" JustifyContent="Start">
+			<Button Text="New notebook" Command="{Binding NewNotebookCommand}" Margin="0,0,10,10" />
+			<Button Text="My PDFs" Command="{Binding OpenPdfsCommand}" Margin="0,0,10,10" />
+			<Button Text="Search" Command="{Binding OpenSearchCommand}" Margin="0,0,10,10" />
+			<Button Text="Log out" Command="{Binding LogoutCommand}" BackgroundColor="Gray" Margin="0,0,10,10" />
+		</FlexLayout>
+
+		<Label Grid.Row="1" Text="{Binding ErrorMessage}" TextColor="Red" />
+
+		<CollectionView Grid.Row="2" ItemsSource="{Binding Notebooks}">
+			<CollectionView.EmptyView>
+				<Label Text="No notebooks yet. Press 'New notebook' to make one." Margin="0,20" HorizontalOptions="Center" />
+			</CollectionView.EmptyView>
+			<CollectionView.ItemTemplate>
+				<DataTemplate x:DataType="shared:NotebookDto">
+					<Border Padding="12" Margin="0,0,0,8" StrokeShape="RoundRectangle 8">
+						<Border.GestureRecognizers>
+							<TapGestureRecognizer Command="{Binding OpenNotebookCommand, Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
+						</Border.GestureRecognizers>
+						<Grid ColumnDefinitions="*,Auto">
+							<VerticalStackLayout Grid.Column="0" VerticalOptions="Center">
+								<Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold" />
+								<Label Text="{Binding PdfName}" TextColor="Gray" />
+							</VerticalStackLayout>
+							<Button Grid.Column="1" Text="Delete" BackgroundColor="DarkRed" Command="{Binding DeleteNotebookCommand, Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
+						</Grid>
+					</Border>
+				</DataTemplate>
+			</CollectionView.ItemTemplate>
+		</CollectionView>
+
+	</Grid>
+
+</ContentPage>

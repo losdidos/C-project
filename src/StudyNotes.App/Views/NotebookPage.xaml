@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+	xmlns:vm="clr-namespace:StudyNotes.App.ViewModels"
+	x:Class="StudyNotes.App.Views.NotebookPage"
+	x:DataType="vm:NotebookViewModel"
+	Title="{Binding Title}">
+
+	<Grid Padding="10" ColumnSpacing="10" RowSpacing="10"
+		ColumnDefinitions="{OnIdiom Phone='*', Default='3*,2*'}"
+		RowDefinitions="{OnIdiom Phone='*,*', Default='*'}">
+
+		<Grid Grid.Row="0" Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="8">
+			<Border Grid.Row="0" Padding="4" BackgroundColor="White">
+				<Image Source="{Binding SlideImage}" Aspect="AspectFit" />
+			</Border>
+			<HorizontalStackLayout Grid.Row="1" HorizontalOptions="Center" Spacing="12">
+				<Button Text="Previous" Command="{Binding PreviousSlideCommand}" />
+				<Label Text="{Binding SlideText}" VerticalOptions="Center" />
+				<Button Text="Next" Command="{Binding NextSlideCommand}" />
+			</HorizontalStackLayout>
+		</Grid>
+
+		<Grid Grid.Row="{OnIdiom Phone=1, Default=0}" Grid.Column="{OnIdiom Phone=0, Default=1}" RowDefinitions="*,Auto" RowSpacing="8">
+
+			<CollectionView Grid.Row="0" ItemsSource="{Binding Notes}">
+				<CollectionView.EmptyView>
+					<Label Text="No notes yet. Write one below, it is linked to the open slide." Margin="0,20" HorizontalOptions="Center" />
+				</CollectionView.EmptyView>
+				<CollectionView.ItemTemplate>
+					<DataTemplate x:DataType="vm:NoteItemViewModel">
+						<Border Padding="10" Margin="0,0,0,6" StrokeShape="RoundRectangle 6">
+							<Border.Triggers>
+								<DataTrigger TargetType="Border" Binding="{Binding IsHighlighted}" Value="True">
+									<Setter Property="Stroke" Value="Orange" />
+									<Setter Property="StrokeThickness" Value="3" />
+								</DataTrigger>
+							</Border.Triggers>
+							<Border.GestureRecognizers>
+								<TapGestureRecognizer Command="{Binding JumpToSlideCommand, Source={RelativeSource AncestorType={x:Type vm:NotebookViewModel}}, x:DataType=vm:NotebookViewModel}" CommandParameter="{Binding .}" />
+								<PointerGestureRecognizer
+									PointerEnteredCommand="{Binding HighlightSlideCommand, Source={RelativeSource AncestorType={x:Type vm:NotebookViewModel}}, x:DataType=vm:NotebookViewModel}"
+									PointerEnteredCommandParameter="{Binding .}"
+									PointerExitedCommand="{Binding ClearHighlightCommand, Source={RelativeSource AncestorType={x:Type vm:NotebookViewModel}}, x:DataType=vm:NotebookViewModel}" />
+							</Border.GestureRecognizers>
+							<VerticalStackLayout Spacing="6">
+								<Label Text="{Binding SlideLabel}" FontAttributes="Bold" TextColor="Gray" FontSize="12" />
+								<Label Text="{Binding Text}" />
+								<HorizontalStackLayout Spacing="6">
+									<Button Text="Edit" FontSize="12" Padding="8,2" Command="{Binding EditNoteCommand, Source={RelativeSource AncestorType={x:Type vm:NotebookViewModel}}, x:DataType=vm:NotebookViewModel}" CommandParameter="{Binding .}" />
+									<Button Text="Make general" FontSize="12" Padding="8,2" IsVisible="{Binding HasSlide}" Command="{Binding MakeGeneralCommand, Source={RelativeSource AncestorType={x:Type vm:NotebookViewModel}}, x:DataType=vm:NotebookViewModel}" CommandParameter="{Binding .}" />
+									<Button Text="Delete" FontSize="12" Padding="8,2" BackgroundColor="DarkRed" Command="{Binding DeleteNoteCommand, Source={RelativeSource AncestorType={x:Type vm:NotebookViewModel}}, x:DataType=vm:NotebookViewModel}" CommandParameter="{Binding .}" />
+								</HorizontalStackLayout>
+							</VerticalStackLayout>
+						</Border>
+					</DataTemplate>
+				</CollectionView.ItemTemplate>
+			</CollectionView>
+
+			<VerticalStackLayout Grid.Row="1" Spacing="6">
+				<Editor Placeholder="Write a note for the open slide..." Text="{Binding NoteText}" HeightRequest="90" />
+				<HorizontalStackLayout Spacing="6">
+					<CheckBox IsChecked="{Binding IsGeneral}" VerticalOptions="Center" />
+					<Label Text="General note (not linked to a slide)" VerticalOptions="Center" />
+				</HorizontalStackLayout>
+				<Label Text="{Binding ErrorMessage}" TextColor="Red" />
+				<HorizontalStackLayout Spacing="8">
+					<Button Text="{Binding SaveButtonText}" Command="{Binding SaveNoteCommand}" />
+					<Button Text="Cancel" BackgroundColor="Gray" IsVisible="{Binding IsEditing}" Command="{Binding CancelEditCommand}" />
+				</HorizontalStackLayout>
+			</VerticalStackLayout>
+
+		</Grid>
+
+	</Grid>
+
+</ContentPage>

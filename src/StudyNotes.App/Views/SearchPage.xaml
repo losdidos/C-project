@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+	xmlns:vm="clr-namespace:StudyNotes.App.ViewModels"
+	xmlns:shared="clr-namespace:StudyNotes.Shared;assembly=StudyNotes.Shared"
+	x:Class="StudyNotes.App.Views.SearchPage"
+	x:DataType="vm:SearchViewModel"
+	Title="Search notes">
+
+	<Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="15" RowSpacing="10">
+
+		<Entry Grid.Row="0" Placeholder="Search in your notes" Text="{Binding SearchText}" ReturnCommand="{Binding SearchCommand}" />
+		<Picker Grid.Row="1" Title="Filter on PDF" ItemsSource="{Binding Pdfs}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedPdf}" />
+		<Button Grid.Row="2" Text="Search" Command="{Binding SearchCommand}" HorizontalOptions="Start" />
+		<Label Grid.Row="3" Text="{Binding ErrorMessage}" TextColor="Red" />
+
+		<CollectionView Grid.Row="4" ItemsSource="{Binding Results}">
+			<CollectionView.ItemTemplate>
+				<DataTemplate x:DataType="shared:NoteSearchResultDto">
+					<Border Padding="12" Margin="0,0,0,8" StrokeShape="RoundRectangle 8">
+						<Border.GestureRecognizers>
+							<TapGestureRecognizer Command="{Binding OpenResultCommand, Source={RelativeSource AncestorType={x:Type vm:SearchViewModel}}, x:DataType=vm:SearchViewModel}" CommandParameter="{Binding .}" />
+						</Border.GestureRecognizers>
+						<VerticalStackLayout Spacing="4">
+							<Label Text="{Binding Text}" />
+							<HorizontalStackLayout Spacing="6">
+								<Label Text="{Binding NotebookName}" TextColor="Gray" FontSize="12" />
+								<Label Text="{Binding PdfName, StringFormat='({0})'}" TextColor="Gray" FontSize="12" />
+								<Label Text="{Binding SlideNumber, StringFormat='slide {0}', TargetNullValue='general'}" TextColor="Gray" FontSize="12" />
+							</HorizontalStackLayout>
+						</VerticalStackLayout>
+					</Border>
+				</DataTemplate>
+			</CollectionView.ItemTemplate>
+		</CollectionView>
+
+	</Grid>
+
+</ContentPage>

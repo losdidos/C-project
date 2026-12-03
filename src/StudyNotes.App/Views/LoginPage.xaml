@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+	xmlns:vm="clr-namespace:StudyNotes.App.ViewModels"
+	x:Class="StudyNotes.App.Views.LoginPage"
+	x:DataType="vm:LoginViewModel"
+	Title="Study Notes"
+	Shell.NavBarIsVisible="False">
+
+	<ScrollView>
+		<VerticalStackLayout Padding="30" Spacing="15" MaximumWidthRequest="400" VerticalOptions="Center">
+
+			<Label Text="Study Notes" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" />
+			<Label Text="Log in or make an account" HorizontalOptions="Center" />
+
+			<Entry Placeholder="Email" Text="{Binding Email}" Keyboard="Email" />
+			<Entry Placeholder="Password (at least 8 characters)" Text="{Binding Password}" IsPassword="True" />
+
+			<Label Text="{Binding ErrorMessage}" TextColor="Red" />
+
+			<Button Text="Log in" Command="{Binding LoginCommand}" />
+			<Button Text="Register" Command="{Binding RegisterCommand}" BackgroundColor="Gray" />
+
+		</VerticalStackLayout>
+	</ScrollView>
+
+</ContentPage>

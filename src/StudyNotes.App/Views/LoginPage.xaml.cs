@@ -1,0 +1,12 @@
+using StudyNotes.App.ViewModels;
+
+namespace StudyNotes.App.Views;
+
+public partial class LoginPage : ContentPage
+{
+	public LoginPage(LoginViewModel viewModel)
+	{
+		InitializeComponent();
+		BindingContext = viewModel;
+	}
+}
