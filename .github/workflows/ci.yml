@@ -1,0 +1,30 @@
+name: CI pipeline
+
+on: push
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    # a MySQL database for the integration tests
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: testpassword
+          MYSQL_DATABASE: studynotes_db
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -ptestpassword" --health-interval=5s --health-retries=20
+
+    env:
+      ConnectionStrings__DefaultConnection: "server=127.0.0.1;database=studynotes_db;user=root;password=testpassword"
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build and run the tests
+        run: dotnet test tests/StudyNotes.Tests
