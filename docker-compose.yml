@@ -1,0 +1,39 @@
+services:
+  studynotes-api:
+    build:
+      context: .
+      dockerfile: src/StudyNotes.Api/Dockerfile
+    container_name: studynotes-api
+    restart: on-failure
+    environment:
+      ConnectionStrings__DefaultConnection: "server=studynotes-db;database=studynotes_db;user=root;password=${MYSQL_ROOT_PASSWORD}"
+      Jwt__Key: ${JWT_KEY}
+    ports:
+      - 5120:8080
+    depends_on:
+      studynotes-db:
+        condition: service_healthy
+    networks:
+      - studynotes_net
+
+  studynotes-db:
+    image: mysql:8.4
+    container_name: studynotes-db
+    command: --max-allowed-packet=64M
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: studynotes_db
+    volumes:
+      - mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      retries: 20
+    networks:
+      - studynotes_net
+
+volumes:
+  mysqldata:
+
+networks:
+  studynotes_net:
