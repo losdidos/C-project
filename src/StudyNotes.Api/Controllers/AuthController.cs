@@ -9,10 +9,12 @@ namespace StudyNotes.Api.Controllers;
 public class AuthController : ControllerBase
 {
 	private readonly IAuthService _service;
+	private readonly ILogger<AuthController> _logger;
 
-	public AuthController(IAuthService service)
+	public AuthController(IAuthService service, ILogger<AuthController> logger)
 	{
 		_service = service;
+		_logger = logger;
 	}
 
 	[HttpPost("register")]
@@ -21,8 +23,10 @@ public class AuthController : ControllerBase
 		var response = _service.Register(request);
 		if (response == null)
 		{
+			_logger.LogWarning("Register failed: email {Email} is already used", request.Email);
 			return Conflict("This email is already used.");
 		}
+		_logger.LogInformation("New user registered: {Email}", response.Email);
 		return Ok(response);
 	}
 
@@ -32,8 +36,10 @@ public class AuthController : ControllerBase
 		var response = _service.Login(request);
 		if (response == null)
 		{
+			_logger.LogWarning("Login failed for {Email}", request.Email);
 			return Unauthorized("Wrong email or password.");
 		}
+		_logger.LogInformation("User logged in: {Email}", response.Email);
 		return Ok(response);
 	}
 }

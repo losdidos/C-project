@@ -5,8 +5,16 @@ using Microsoft.EntityFrameworkCore;
 using StudyNotes.Api.Data;
 using StudyNotes.Api.Repositories;
 using StudyNotes.Api.Services;
+using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSerilog(options => options
+	.MinimumLevel.Information()
+	.MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+	.MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+	.WriteTo.Console());
 
 // Add services to the container.
 
@@ -58,6 +66,8 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseSerilogRequestLogging();
 
 app.MapControllers();
 
