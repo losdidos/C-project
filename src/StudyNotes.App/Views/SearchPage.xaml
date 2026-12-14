@@ -7,32 +7,25 @@
 	x:DataType="vm:SearchViewModel"
 	Title="Search notes">
 
-	<Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="15" RowSpacing="10">
+	<Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" Padding="15" RowSpacing="10">
 
-		<Entry Grid.Row="0" Placeholder="Search in your notes" Text="{Binding SearchText}" ReturnCommand="{Binding SearchCommand}" />
+		<Entry Grid.Row="0" Placeholder="Search in your notes" Text="{Binding SearchText}" />
 		<Picker Grid.Row="1" Title="Filter on PDF" ItemsSource="{Binding Pdfs}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedPdf}" />
 		<Button Grid.Row="2" Text="Search" Command="{Binding SearchCommand}" HorizontalOptions="Start" />
 		<Label Grid.Row="3" Text="{Binding ErrorMessage}" TextColor="Red" />
 
-		<CollectionView Grid.Row="4" ItemsSource="{Binding Results}">
+		<CollectionView SelectionMode="Single" Grid.Row="4" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedResult}">
 			<CollectionView.ItemTemplate>
 				<DataTemplate x:DataType="shared:NoteSearchResultDto">
-					<Border Padding="12" Margin="0,0,0,8" StrokeShape="RoundRectangle 8">
-						<Border.GestureRecognizers>
-							<TapGestureRecognizer Command="{Binding OpenResultCommand, Source={RelativeSource AncestorType={x:Type vm:SearchViewModel}}, x:DataType=vm:SearchViewModel}" CommandParameter="{Binding .}" />
-						</Border.GestureRecognizers>
-						<VerticalStackLayout Spacing="4">
-							<Label Text="{Binding Text}" />
-							<HorizontalStackLayout Spacing="6">
-								<Label Text="{Binding NotebookName}" TextColor="Gray" FontSize="12" />
-								<Label Text="{Binding PdfName, StringFormat='({0})'}" TextColor="Gray" FontSize="12" />
-								<Label Text="{Binding SlideNumber, StringFormat='slide {0}', TargetNullValue='general'}" TextColor="Gray" FontSize="12" />
-							</HorizontalStackLayout>
-						</VerticalStackLayout>
-					</Border>
+					<VerticalStackLayout Padding="10">
+						<Label Text="{Binding Text}" />
+						<Label Text="{Binding NotebookName}" />
+					</VerticalStackLayout>
 				</DataTemplate>
 			</CollectionView.ItemTemplate>
 		</CollectionView>
+
+		<Button Grid.Row="5" Text="Open" Command="{Binding OpenResultCommand}" HorizontalOptions="Start" />
 
 	</Grid>
 

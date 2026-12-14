@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using StudyNotes.App.Services;
 using StudyNotes.Shared;
 
@@ -12,55 +11,61 @@ public partial class NotebookViewModel : ObservableObject, IQueryAttributable
 	private readonly IPdfService _pdfService;
 	private readonly IPdfPageRenderer _pdfPageRenderer;
 
-	private NotebookDto _notebook = new NotebookDto();
+	private NotebookReadDto _notebook = new NotebookReadDto();
 	private string _pdfFilePath = "";
 	private int _startSlide = 1;
-	private NoteItemViewModel? _noteBeingEdited;
+	private NoteItemViewModel? _selectedNote;
 
 	public ObservableCollection<NoteItemViewModel> Notes { get; } = new ObservableCollection<NoteItemViewModel>();
 
 	[ObservableProperty]
-	public partial string Title { get; set; }
+	private string _title = "";
 
 	[ObservableProperty]
-	public partial ImageSource? SlideImage { get; set; }
-
-	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(SlideText))]
-	public partial int CurrentSlide { get; set; }
+	private ImageSource? _slideImage;
 
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(SlideText))]
-	public partial int SlideCount { get; set; }
+	private int _currentSlide;
 
 	[ObservableProperty]
-	public partial string NoteText { get; set; }
+	[NotifyPropertyChangedFor(nameof(SlideText))]
+	private int _slideCount;
 
 	[ObservableProperty]
-	public partial bool IsGeneral { get; set; }
+	private string _noteText = "";
 
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(SaveButtonText))]
-	public partial bool IsEditing { get; set; }
+	private bool _isGeneral;
 
 	[ObservableProperty]
-	public partial string ErrorMessage { get; set; }
+	private bool _isEditing;
+
+	[ObservableProperty]
+	private string _errorMessage = "";
+
+	public Command PreviousSlideCommand { get; }
+	public Command NextSlideCommand { get; }
+	public Command JumpToSlideCommand { get; }
+	public Command SaveNoteCommand { get; }
+	public Command EditNoteCommand { get; }
+	public Command CancelEditCommand { get; }
+	public Command MakeGeneralCommand { get; }
+	public Command DeleteNoteCommand { get; }
 
 	public string SlideText
 	{
 		get { return "Slide " + CurrentSlide + " of " + SlideCount; }
 	}
 
-	public string SaveButtonText
+	public NoteItemViewModel? SelectedNote
 	{
-		get
+		get { return _selectedNote; }
+		set
 		{
-			if (IsEditing)
-			{
-				return "Save changes";
-			}
-
-			return "Add note";
+			_selectedNote = value;
+			OnPropertyChanged();
+			JumpToSlideCommand.Execute(null);
 		}
 	}
 
@@ -69,14 +74,19 @@ public partial class NotebookViewModel : ObservableObject, IQueryAttributable
 		_noteService = noteService;
 		_pdfService = pdfService;
 		_pdfPageRenderer = pdfPageRenderer;
-		Title = "";
-		NoteText = "";
-		ErrorMessage = "";
+		PreviousSlideCommand = new Command(async () => await ShowSlideAsync(CurrentSlide - 1));
+		NextSlideCommand = new Command(async () => await ShowSlideAsync(CurrentSlide + 1));
+		JumpToSlideCommand = new Command(async () => await JumpToSlideAsync());
+		SaveNoteCommand = new Command(async () => await SaveNoteAsync());
+		EditNoteCommand = new Command(EditNote);
+		CancelEditCommand = new Command(ClearEditor);
+		MakeGeneralCommand = new Command(async () => await MakeGeneralAsync());
+		DeleteNoteCommand = new Command(async () => await DeleteNoteAsync());
 	}
 
 	public void ApplyQueryAttributes(IDictionary<string, object> query)
 	{
-		_notebook = (NotebookDto)query["Notebook"];
+		_notebook = (NotebookReadDto)query["Notebook"];
 
 		if (query.ContainsKey("Slide"))
 		{
@@ -94,9 +104,9 @@ public partial class NotebookViewModel : ObservableObject, IQueryAttributable
 			_pdfFilePath = await _pdfService.GetPdfFilePathAsync(_notebook.PdfId);
 			SlideCount = await _pdfPageRenderer.GetPageCountAsync(_pdfFilePath);
 
-			List<NoteDto> notes = await _noteService.GetNotesAsync(_notebook.Id);
+			List<NoteReadDto> notes = await _noteService.GetNotesAsync(_notebook.Id);
 			Notes.Clear();
-			foreach (NoteDto note in notes)
+			foreach (NoteReadDto note in notes)
 			{
 				Notes.Add(new NoteItemViewModel(note));
 			}
@@ -113,141 +123,6 @@ public partial class NotebookViewModel : ObservableObject, IQueryAttributable
 		}
 	}
 
-	[RelayCommand]
-	private async Task PreviousSlideAsync()
-	{
-		await ShowSlideAsync(CurrentSlide - 1);
-	}
-
-	[RelayCommand]
-	private async Task NextSlideAsync()
-	{
-		await ShowSlideAsync(CurrentSlide + 1);
-	}
-
-	[RelayCommand]
-	private async Task JumpToSlideAsync(NoteItemViewModel note)
-	{
-		if (note.SlideNumber == null)
-		{
-			return;
-		}
-
-		await ShowSlideAsync(note.SlideNumber.Value);
-	}
-
-	[RelayCommand]
-	private void HighlightSlide(NoteItemViewModel note)
-	{
-		foreach (NoteItemViewModel item in Notes)
-		{
-			item.IsHighlighted = note.SlideNumber != null && item.SlideNumber == note.SlideNumber;
-		}
-	}
-
-	[RelayCommand]
-	private void ClearHighlight()
-	{
-		foreach (NoteItemViewModel item in Notes)
-		{
-			item.IsHighlighted = false;
-		}
-	}
-
-	[RelayCommand]
-	private async Task SaveNoteAsync()
-	{
-		SaveNoteRequest request = new SaveNoteRequest();
-		request.Text = NoteText;
-		request.SlideNumber = GetSlideForNote();
-
-		ErrorMessage = InputValidator.GetFirstError(request);
-		if (ErrorMessage != "")
-		{
-			return;
-		}
-
-		try
-		{
-			if (_noteBeingEdited == null)
-			{
-				NoteDto note = await _noteService.AddNoteAsync(_notebook.Id, request);
-				Notes.Add(new NoteItemViewModel(note));
-			}
-			else
-			{
-				NoteDto note = await _noteService.UpdateNoteAsync(_noteBeingEdited.Id, request);
-				_noteBeingEdited.Update(note);
-			}
-
-			ClearEditor();
-		}
-		catch (ServiceException exception)
-		{
-			ErrorMessage = exception.Message;
-		}
-	}
-
-	[RelayCommand]
-	private void EditNote(NoteItemViewModel note)
-	{
-		_noteBeingEdited = note;
-		NoteText = note.Text;
-		IsGeneral = note.SlideNumber == null;
-		IsEditing = true;
-		ErrorMessage = "";
-	}
-
-	[RelayCommand]
-	private void CancelEdit()
-	{
-		ClearEditor();
-	}
-
-	[RelayCommand]
-	private async Task MakeGeneralAsync(NoteItemViewModel note)
-	{
-		SaveNoteRequest request = new SaveNoteRequest();
-		request.Text = note.Text;
-		request.SlideNumber = null;
-
-		try
-		{
-			NoteDto updatedNote = await _noteService.UpdateNoteAsync(note.Id, request);
-			note.Update(updatedNote);
-			note.IsHighlighted = false;
-		}
-		catch (ServiceException exception)
-		{
-			ErrorMessage = exception.Message;
-		}
-	}
-
-	[RelayCommand]
-	private async Task DeleteNoteAsync(NoteItemViewModel note)
-	{
-		bool isSure = await Shell.Current.DisplayAlertAsync("Delete note", "Delete this note?", "Delete", "Cancel");
-		if (!isSure)
-		{
-			return;
-		}
-
-		try
-		{
-			await _noteService.DeleteNoteAsync(note.Id);
-			Notes.Remove(note);
-
-			if (_noteBeingEdited == note)
-			{
-				ClearEditor();
-			}
-		}
-		catch (ServiceException exception)
-		{
-			ErrorMessage = exception.Message;
-		}
-	}
-
 	private async Task ShowSlideAsync(int slide)
 	{
 		if (slide < 1 || slide > SlideCount)
@@ -260,6 +135,76 @@ public partial class NotebookViewModel : ObservableObject, IQueryAttributable
 		SlideImage = ImageSource.FromStream(() => new MemoryStream(image));
 	}
 
+	private async Task JumpToSlideAsync()
+	{
+		if (SelectedNote == null || SelectedNote.SlideNumber == null)
+		{
+			return;
+		}
+
+		await ShowSlideAsync(SelectedNote.SlideNumber.Value);
+	}
+
+	private async Task SaveNoteAsync()
+	{
+		if (IsEditing && SelectedNote != null)
+		{
+			await UpdateNoteAsync(SelectedNote);
+		}
+		else
+		{
+			await AddNoteAsync();
+		}
+	}
+
+	private async Task AddNoteAsync()
+	{
+		NoteWriteDto request = new NoteWriteDto();
+		request.Text = NoteText;
+		request.SlideNumber = GetSlideForNote();
+
+		ErrorMessage = InputValidator.GetFirstError(request);
+		if (ErrorMessage != "")
+		{
+			return;
+		}
+
+		try
+		{
+			NoteReadDto note = await _noteService.AddNoteAsync(_notebook.Id, request);
+			Notes.Add(new NoteItemViewModel(note));
+			ClearEditor();
+		}
+		catch (ServiceException exception)
+		{
+			ErrorMessage = exception.Message;
+		}
+	}
+
+	private async Task UpdateNoteAsync(NoteItemViewModel noteItem)
+	{
+		NoteUpdateDto request = new NoteUpdateDto();
+		request.Text = NoteText;
+		request.SlideNumber = GetSlideForNote();
+
+		ErrorMessage = InputValidator.GetFirstError(request);
+		if (ErrorMessage != "")
+		{
+			return;
+		}
+
+		try
+		{
+			NoteReadDto note = await _noteService.UpdateNoteAsync(noteItem.Id, request);
+			noteItem.Update(note);
+			ClearEditor();
+		}
+		catch (ServiceException exception)
+		{
+			ErrorMessage = exception.Message;
+		}
+	}
+
 	private int? GetSlideForNote()
 	{
 		if (IsGeneral)
@@ -267,20 +212,83 @@ public partial class NotebookViewModel : ObservableObject, IQueryAttributable
 			return null;
 		}
 
-		if (_noteBeingEdited != null && _noteBeingEdited.SlideNumber != null)
+		if (IsEditing && SelectedNote != null && SelectedNote.SlideNumber != null)
 		{
-			return _noteBeingEdited.SlideNumber;
+			return SelectedNote.SlideNumber;
 		}
 
 		return CurrentSlide;
 	}
 
+	private void EditNote()
+	{
+		if (SelectedNote == null)
+		{
+			ErrorMessage = "Select a note first.";
+			return;
+		}
+
+		NoteText = SelectedNote.Text;
+		IsGeneral = SelectedNote.SlideNumber == null;
+		IsEditing = true;
+		ErrorMessage = "";
+	}
+
 	private void ClearEditor()
 	{
-		_noteBeingEdited = null;
 		NoteText = "";
 		IsGeneral = false;
 		IsEditing = false;
 		ErrorMessage = "";
+	}
+
+	private async Task MakeGeneralAsync()
+	{
+		if (SelectedNote == null)
+		{
+			ErrorMessage = "Select a note first.";
+			return;
+		}
+
+		NoteUpdateDto request = new NoteUpdateDto();
+		request.Text = SelectedNote.Text;
+		request.SlideNumber = null;
+
+		try
+		{
+			NoteReadDto note = await _noteService.UpdateNoteAsync(SelectedNote.Id, request);
+			SelectedNote.Update(note);
+		}
+		catch (ServiceException exception)
+		{
+			ErrorMessage = exception.Message;
+		}
+	}
+
+	private async Task DeleteNoteAsync()
+	{
+		if (SelectedNote == null)
+		{
+			ErrorMessage = "Select a note first.";
+			return;
+		}
+
+		bool isSure = await Shell.Current.DisplayAlertAsync("Delete note", "Delete this note?", "Delete", "Cancel");
+		if (!isSure)
+		{
+			return;
+		}
+
+		try
+		{
+			await _noteService.DeleteNoteAsync(SelectedNote.Id);
+			Notes.Remove(SelectedNote);
+			SelectedNote = null;
+			ClearEditor();
+		}
+		catch (ServiceException exception)
+		{
+			ErrorMessage = exception.Message;
+		}
 	}
 }

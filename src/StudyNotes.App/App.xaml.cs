@@ -1,4 +1,6 @@
-﻿namespace StudyNotes.App;
+﻿using Microsoft.Extensions.DependencyInjection;
+
+namespace StudyNotes.App;
 
 public partial class App : Application
 {

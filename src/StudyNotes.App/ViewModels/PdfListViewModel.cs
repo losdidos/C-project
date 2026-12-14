@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using StudyNotes.App.Services;
 using StudyNotes.Shared;
 
@@ -10,15 +9,27 @@ public partial class PdfListViewModel : ObservableObject
 {
 	private readonly IPdfService _pdfService;
 
-	public ObservableCollection<PdfDto> Pdfs { get; } = new ObservableCollection<PdfDto>();
+	public ObservableCollection<PdfReadDto> Pdfs { get; } = new ObservableCollection<PdfReadDto>();
 
 	[ObservableProperty]
-	public partial string ErrorMessage { get; set; }
+	private PdfReadDto? _selectedPdf;
+
+	[ObservableProperty]
+	private string _newName = "";
+
+	[ObservableProperty]
+	private string _errorMessage = "";
+
+	public Command UploadCommand { get; }
+	public Command RenameCommand { get; }
+	public Command DeleteCommand { get; }
 
 	public PdfListViewModel(IPdfService pdfService)
 	{
 		_pdfService = pdfService;
-		ErrorMessage = "";
+		UploadCommand = new Command(async () => await UploadAsync());
+		RenameCommand = new Command(async () => await RenameAsync());
+		DeleteCommand = new Command(async () => await DeleteAsync());
 	}
 
 	public async Task LoadAsync()
@@ -27,10 +38,10 @@ public partial class PdfListViewModel : ObservableObject
 
 		try
 		{
-			List<PdfDto> pdfs = await _pdfService.GetPdfsAsync();
+			List<PdfReadDto> pdfs = await _pdfService.GetPdfsAsync();
 
 			Pdfs.Clear();
-			foreach (PdfDto pdf in pdfs)
+			foreach (PdfReadDto pdf in pdfs)
 			{
 				Pdfs.Add(pdf);
 			}
@@ -41,16 +52,11 @@ public partial class PdfListViewModel : ObservableObject
 		}
 	}
 
-	[RelayCommand]
 	private async Task UploadAsync()
 	{
 		ErrorMessage = "";
 
-		PickOptions options = new PickOptions();
-		options.PickerTitle = "Choose a PDF";
-		options.FileTypes = FilePickerFileType.Pdf;
-
-		FileResult? file = await FilePicker.Default.PickAsync(options);
+		FileResult? file = await FilePicker.Default.PickAsync(new PickOptions { FileTypes = FilePickerFileType.Pdf });
 		if (file == null)
 		{
 			return;
@@ -67,19 +73,16 @@ public partial class PdfListViewModel : ObservableObject
 		}
 	}
 
-	[RelayCommand]
-	private async Task RenameAsync(PdfDto pdf)
+	private async Task RenameAsync()
 	{
-		ErrorMessage = "";
-
-		string? newName = await Shell.Current.DisplayPromptAsync("Rename PDF", "New name:", "Save", "Cancel", initialValue: pdf.Name);
-		if (newName == null)
+		if (SelectedPdf == null)
 		{
+			ErrorMessage = "Select a PDF first.";
 			return;
 		}
 
-		RenameRequest request = new RenameRequest();
-		request.Name = newName;
+		PdfUpdateDto request = new PdfUpdateDto();
+		request.Name = NewName;
 
 		ErrorMessage = InputValidator.GetFirstError(request);
 		if (ErrorMessage != "")
@@ -89,7 +92,8 @@ public partial class PdfListViewModel : ObservableObject
 
 		try
 		{
-			await _pdfService.RenameAsync(pdf.Id, request);
+			await _pdfService.RenameAsync(SelectedPdf.Id, request);
+			NewName = "";
 			await LoadAsync();
 		}
 		catch (ServiceException exception)
@@ -98,12 +102,15 @@ public partial class PdfListViewModel : ObservableObject
 		}
 	}
 
-	[RelayCommand]
-	private async Task DeleteAsync(PdfDto pdf)
+	private async Task DeleteAsync()
 	{
-		ErrorMessage = "";
+		if (SelectedPdf == null)
+		{
+			ErrorMessage = "Select a PDF first.";
+			return;
+		}
 
-		bool isSure = await Shell.Current.DisplayAlertAsync("Delete PDF", "Delete \"" + pdf.Name + "\"? All notebooks made with this PDF are deleted too.", "Delete", "Cancel");
+		bool isSure = await Shell.Current.DisplayAlertAsync("Delete PDF", "Delete this PDF? Its notebooks are deleted too.", "Delete", "Cancel");
 		if (!isSure)
 		{
 			return;
@@ -111,8 +118,9 @@ public partial class PdfListViewModel : ObservableObject
 
 		try
 		{
-			await _pdfService.DeleteAsync(pdf.Id);
-			Pdfs.Remove(pdf);
+			await _pdfService.DeleteAsync(SelectedPdf.Id);
+			Pdfs.Remove(SelectedPdf);
+			SelectedPdf = null;
 		}
 		catch (ServiceException exception)
 		{

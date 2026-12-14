@@ -8,20 +8,11 @@ public partial class NoteItemViewModel : ObservableObject
 	public int Id { get; }
 
 	[ObservableProperty]
-	public partial string Text { get; set; }
+	private string _text = "";
 
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(SlideLabel))]
-	[NotifyPropertyChangedFor(nameof(HasSlide))]
-	public partial int? SlideNumber { get; set; }
-
-	[ObservableProperty]
-	public partial bool IsHighlighted { get; set; }
-
-	public bool HasSlide
-	{
-		get { return SlideNumber != null; }
-	}
+	private int? _slideNumber;
 
 	public string SlideLabel
 	{
@@ -36,14 +27,14 @@ public partial class NoteItemViewModel : ObservableObject
 		}
 	}
 
-	public NoteItemViewModel(NoteDto note)
+	public NoteItemViewModel(NoteReadDto note)
 	{
 		Id = note.Id;
 		Text = note.Text;
 		SlideNumber = note.SlideNumber;
 	}
 
-	public void Update(NoteDto note)
+	public void Update(NoteReadDto note)
 	{
 		Text = note.Text;
 		SlideNumber = note.SlideNumber;

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace StudyNotes.Shared;
 
-public class SaveNoteRequest
+public class NoteWriteDto
 {
 	[Required(ErrorMessage = "A note cannot be empty.")]
 	public string Text { get; set; } = "";

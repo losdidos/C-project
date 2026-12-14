@@ -1,6 +1,6 @@
 namespace StudyNotes.Shared;
 
-public class PdfDto
+public class PdfReadDto
 {
 	public int Id { get; set; }
 	public string Name { get; set; } = "";

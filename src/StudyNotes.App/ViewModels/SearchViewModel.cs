@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using StudyNotes.App.Services;
 using StudyNotes.Shared;
 
@@ -12,25 +11,31 @@ public partial class SearchViewModel : ObservableObject
 	private readonly INotebookService _notebookService;
 	private readonly IPdfService _pdfService;
 
-	public ObservableCollection<PdfDto> Pdfs { get; } = new ObservableCollection<PdfDto>();
+	public ObservableCollection<PdfReadDto> Pdfs { get; } = new ObservableCollection<PdfReadDto>();
 	public ObservableCollection<NoteSearchResultDto> Results { get; } = new ObservableCollection<NoteSearchResultDto>();
 
 	[ObservableProperty]
-	public partial string SearchText { get; set; }
+	private string _searchText = "";
 
 	[ObservableProperty]
-	public partial PdfDto? SelectedPdf { get; set; }
+	private PdfReadDto? _selectedPdf;
 
 	[ObservableProperty]
-	public partial string ErrorMessage { get; set; }
+	private NoteSearchResultDto? _selectedResult;
+
+	[ObservableProperty]
+	private string _errorMessage = "";
+
+	public Command SearchCommand { get; }
+	public Command OpenResultCommand { get; }
 
 	public SearchViewModel(INoteService noteService, INotebookService notebookService, IPdfService pdfService)
 	{
 		_noteService = noteService;
 		_notebookService = notebookService;
 		_pdfService = pdfService;
-		SearchText = "";
-		ErrorMessage = "";
+		SearchCommand = new Command(async () => await SearchAsync());
+		OpenResultCommand = new Command(async () => await OpenResultAsync());
 	}
 
 	public async Task LoadAsync()
@@ -39,14 +44,14 @@ public partial class SearchViewModel : ObservableObject
 
 		try
 		{
-			List<PdfDto> pdfs = await _pdfService.GetPdfsAsync();
+			List<PdfReadDto> pdfs = await _pdfService.GetPdfsAsync();
 
-			PdfDto allPdfs = new PdfDto();
+			PdfReadDto allPdfs = new PdfReadDto();
 			allPdfs.Name = "All PDFs";
 
 			Pdfs.Clear();
 			Pdfs.Add(allPdfs);
-			foreach (PdfDto pdf in pdfs)
+			foreach (PdfReadDto pdf in pdfs)
 			{
 				Pdfs.Add(pdf);
 			}
@@ -59,13 +64,12 @@ public partial class SearchViewModel : ObservableObject
 		}
 	}
 
-	[RelayCommand]
 	private async Task SearchAsync()
 	{
 		ErrorMessage = "";
 
 		int? pdfId = null;
-		if (SelectedPdf != null && SelectedPdf.Id != 0)
+		if (SelectedPdf != null && SelectedPdf.Name != "All PDFs")
 		{
 			pdfId = SelectedPdf.Id;
 		}
@@ -91,18 +95,23 @@ public partial class SearchViewModel : ObservableObject
 		}
 	}
 
-	[RelayCommand]
-	private async Task OpenResultAsync(NoteSearchResultDto result)
+	private async Task OpenResultAsync()
 	{
+		if (SelectedResult == null)
+		{
+			ErrorMessage = "Select a result first.";
+			return;
+		}
+
 		try
 		{
-			NotebookDto notebook = await _notebookService.GetNotebookAsync(result.NotebookId);
+			NotebookReadDto notebook = await _notebookService.GetNotebookAsync(SelectedResult.NotebookId);
 
 			Dictionary<string, object> parameters = new Dictionary<string, object>();
 			parameters.Add("Notebook", notebook);
-			if (result.SlideNumber != null)
+			if (SelectedResult.SlideNumber != null)
 			{
-				parameters.Add("Slide", result.SlideNumber.Value);
+				parameters.Add("Slide", SelectedResult.SlideNumber.Value);
 			}
 
 			await Shell.Current.GoToAsync("NotebookPage", parameters);

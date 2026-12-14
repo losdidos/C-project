@@ -7,31 +7,26 @@
 	x:DataType="vm:PdfListViewModel"
 	Title="My PDFs">
 
-	<Grid RowDefinitions="Auto,Auto,*" Padding="15" RowSpacing="10">
+	<Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Padding="15" RowSpacing="10">
 
 		<Button Grid.Row="0" Text="Upload PDF" Command="{Binding UploadCommand}" HorizontalOptions="Start" />
 
 		<Label Grid.Row="1" Text="{Binding ErrorMessage}" TextColor="Red" />
 
-		<CollectionView Grid.Row="2" ItemsSource="{Binding Pdfs}">
-			<CollectionView.EmptyView>
-				<Label Text="No PDFs yet. Press 'Upload PDF' to add one (max 50 MB)." Margin="0,20" HorizontalOptions="Center" />
-			</CollectionView.EmptyView>
+		<CollectionView SelectionMode="Single" Grid.Row="2" ItemsSource="{Binding Pdfs}" SelectedItem="{Binding SelectedPdf}">
 			<CollectionView.ItemTemplate>
-				<DataTemplate x:DataType="shared:PdfDto">
-					<Border Padding="12" Margin="0,0,0,8" StrokeShape="RoundRectangle 8">
-						<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-							<VerticalStackLayout Grid.Column="0" VerticalOptions="Center">
-								<Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold" />
-								<Label Text="{Binding UploadedAt, StringFormat='Uploaded {0:dd/MM/yyyy HH:mm}'}" TextColor="Gray" />
-							</VerticalStackLayout>
-							<Button Grid.Column="1" Text="Rename" Command="{Binding RenameCommand, Source={RelativeSource AncestorType={x:Type vm:PdfListViewModel}}, x:DataType=vm:PdfListViewModel}" CommandParameter="{Binding .}" />
-							<Button Grid.Column="2" Text="Delete" BackgroundColor="DarkRed" Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type vm:PdfListViewModel}}, x:DataType=vm:PdfListViewModel}" CommandParameter="{Binding .}" />
-						</Grid>
-					</Border>
+				<DataTemplate x:DataType="shared:PdfReadDto">
+					<Label Text="{Binding Name}" Padding="10" />
 				</DataTemplate>
 			</CollectionView.ItemTemplate>
 		</CollectionView>
+
+		<Entry Grid.Row="3" Placeholder="New name for the selected PDF" Text="{Binding NewName}" />
+
+		<HorizontalStackLayout Grid.Row="4" Spacing="10">
+			<Button Text="Rename" Command="{Binding RenameCommand}" />
+			<Button Text="Delete" Command="{Binding DeleteCommand}" />
+		</HorizontalStackLayout>
 
 	</Grid>
 

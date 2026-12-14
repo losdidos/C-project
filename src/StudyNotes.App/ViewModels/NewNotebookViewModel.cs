@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using StudyNotes.App.Services;
 using StudyNotes.Shared;
 
@@ -11,23 +10,26 @@ public partial class NewNotebookViewModel : ObservableObject
 	private readonly INotebookService _notebookService;
 	private readonly IPdfService _pdfService;
 
-	public ObservableCollection<PdfDto> Pdfs { get; } = new ObservableCollection<PdfDto>();
+	public ObservableCollection<PdfReadDto> Pdfs { get; } = new ObservableCollection<PdfReadDto>();
 
 	[ObservableProperty]
-	public partial string Name { get; set; }
+	private string _name = "";
 
 	[ObservableProperty]
-	public partial PdfDto? SelectedPdf { get; set; }
+	private PdfReadDto? _selectedPdf;
 
 	[ObservableProperty]
-	public partial string ErrorMessage { get; set; }
+	private string _errorMessage = "";
+
+	public Command UploadPdfCommand { get; }
+	public Command CreateCommand { get; }
 
 	public NewNotebookViewModel(INotebookService notebookService, IPdfService pdfService)
 	{
 		_notebookService = notebookService;
 		_pdfService = pdfService;
-		Name = "";
-		ErrorMessage = "";
+		UploadPdfCommand = new Command(async () => await UploadPdfAsync());
+		CreateCommand = new Command(async () => await CreateAsync());
 	}
 
 	public async Task LoadAsync()
@@ -36,10 +38,10 @@ public partial class NewNotebookViewModel : ObservableObject
 
 		try
 		{
-			List<PdfDto> pdfs = await _pdfService.GetPdfsAsync();
+			List<PdfReadDto> pdfs = await _pdfService.GetPdfsAsync();
 
 			Pdfs.Clear();
-			foreach (PdfDto pdf in pdfs)
+			foreach (PdfReadDto pdf in pdfs)
 			{
 				Pdfs.Add(pdf);
 			}
@@ -50,16 +52,11 @@ public partial class NewNotebookViewModel : ObservableObject
 		}
 	}
 
-	[RelayCommand]
 	private async Task UploadPdfAsync()
 	{
 		ErrorMessage = "";
 
-		PickOptions options = new PickOptions();
-		options.PickerTitle = "Choose a PDF";
-		options.FileTypes = FilePickerFileType.Pdf;
-
-		FileResult? file = await FilePicker.Default.PickAsync(options);
+		FileResult? file = await FilePicker.Default.PickAsync(new PickOptions { FileTypes = FilePickerFileType.Pdf });
 		if (file == null)
 		{
 			return;
@@ -67,7 +64,7 @@ public partial class NewNotebookViewModel : ObservableObject
 
 		try
 		{
-			PdfDto pdf = await _pdfService.UploadAsync(file);
+			PdfReadDto pdf = await _pdfService.UploadAsync(file);
 			Pdfs.Add(pdf);
 			SelectedPdf = pdf;
 		}
@@ -77,15 +74,17 @@ public partial class NewNotebookViewModel : ObservableObject
 		}
 	}
 
-	[RelayCommand]
 	private async Task CreateAsync()
 	{
-		CreateNotebookRequest request = new CreateNotebookRequest();
-		request.Name = Name;
-		if (SelectedPdf != null)
+		if (SelectedPdf == null)
 		{
-			request.PdfId = SelectedPdf.Id;
+			ErrorMessage = "Choose a PDF first.";
+			return;
 		}
+
+		NotebookWriteDto request = new NotebookWriteDto();
+		request.Name = Name;
+		request.PdfId = SelectedPdf.Id;
 
 		ErrorMessage = InputValidator.GetFirstError(request);
 		if (ErrorMessage != "")
@@ -95,7 +94,7 @@ public partial class NewNotebookViewModel : ObservableObject
 
 		try
 		{
-			NotebookDto notebook = await _notebookService.CreateNotebookAsync(request);
+			NotebookReadDto notebook = await _notebookService.CreateNotebookAsync(request);
 
 			Dictionary<string, object> parameters = new Dictionary<string, object>();
 			parameters.Add("Notebook", notebook);

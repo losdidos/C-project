@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using StudyNotes.App.Services;
 using StudyNotes.Shared;
 
@@ -11,16 +10,31 @@ public partial class DashboardViewModel : ObservableObject
 	private readonly INotebookService _notebookService;
 	private readonly IAuthService _authService;
 
-	public ObservableCollection<NotebookDto> Notebooks { get; } = new ObservableCollection<NotebookDto>();
+	public ObservableCollection<NotebookReadDto> Notebooks { get; } = new ObservableCollection<NotebookReadDto>();
 
 	[ObservableProperty]
-	public partial string ErrorMessage { get; set; }
+	private NotebookReadDto? _selectedNotebook;
+
+	[ObservableProperty]
+	private string _errorMessage = "";
+
+	public Command OpenNotebookCommand { get; }
+	public Command DeleteNotebookCommand { get; }
+	public Command NewNotebookCommand { get; }
+	public Command OpenPdfsCommand { get; }
+	public Command OpenSearchCommand { get; }
+	public Command LogoutCommand { get; }
 
 	public DashboardViewModel(INotebookService notebookService, IAuthService authService)
 	{
 		_notebookService = notebookService;
 		_authService = authService;
-		ErrorMessage = "";
+		OpenNotebookCommand = new Command(async () => await OpenNotebookAsync());
+		DeleteNotebookCommand = new Command(async () => await DeleteNotebookAsync());
+		NewNotebookCommand = new Command(async () => await Shell.Current.GoToAsync("NewNotebookPage"));
+		OpenPdfsCommand = new Command(async () => await Shell.Current.GoToAsync("PdfListPage"));
+		OpenSearchCommand = new Command(async () => await Shell.Current.GoToAsync("SearchPage"));
+		LogoutCommand = new Command(async () => await LogoutAsync());
 	}
 
 	public async Task LoadAsync()
@@ -29,10 +43,10 @@ public partial class DashboardViewModel : ObservableObject
 
 		try
 		{
-			List<NotebookDto> notebooks = await _notebookService.GetNotebooksAsync();
+			List<NotebookReadDto> notebooks = await _notebookService.GetNotebooksAsync();
 
 			Notebooks.Clear();
-			foreach (NotebookDto notebook in notebooks)
+			foreach (NotebookReadDto notebook in notebooks)
 			{
 				Notebooks.Add(notebook);
 			}
@@ -43,18 +57,28 @@ public partial class DashboardViewModel : ObservableObject
 		}
 	}
 
-	[RelayCommand]
-	private async Task OpenNotebookAsync(NotebookDto notebook)
+	private async Task OpenNotebookAsync()
 	{
+		if (SelectedNotebook == null)
+		{
+			ErrorMessage = "Select a notebook first.";
+			return;
+		}
+
 		Dictionary<string, object> parameters = new Dictionary<string, object>();
-		parameters.Add("Notebook", notebook);
+		parameters.Add("Notebook", SelectedNotebook);
 		await Shell.Current.GoToAsync("NotebookPage", parameters);
 	}
 
-	[RelayCommand]
-	private async Task DeleteNotebookAsync(NotebookDto notebook)
+	private async Task DeleteNotebookAsync()
 	{
-		bool isSure = await Shell.Current.DisplayAlertAsync("Delete notebook", "Delete \"" + notebook.Name + "\" and all its notes? The PDF stays.", "Delete", "Cancel");
+		if (SelectedNotebook == null)
+		{
+			ErrorMessage = "Select a notebook first.";
+			return;
+		}
+
+		bool isSure = await Shell.Current.DisplayAlertAsync("Delete notebook", "Delete this notebook? The PDF stays.", "Delete", "Cancel");
 		if (!isSure)
 		{
 			return;
@@ -62,8 +86,9 @@ public partial class DashboardViewModel : ObservableObject
 
 		try
 		{
-			await _notebookService.DeleteNotebookAsync(notebook.Id);
-			Notebooks.Remove(notebook);
+			await _notebookService.DeleteNotebookAsync(SelectedNotebook.Id);
+			Notebooks.Remove(SelectedNotebook);
+			SelectedNotebook = null;
 		}
 		catch (ServiceException exception)
 		{
@@ -71,25 +96,6 @@ public partial class DashboardViewModel : ObservableObject
 		}
 	}
 
-	[RelayCommand]
-	private async Task NewNotebookAsync()
-	{
-		await Shell.Current.GoToAsync("NewNotebookPage");
-	}
-
-	[RelayCommand]
-	private async Task OpenPdfsAsync()
-	{
-		await Shell.Current.GoToAsync("PdfListPage");
-	}
-
-	[RelayCommand]
-	private async Task OpenSearchAsync()
-	{
-		await Shell.Current.GoToAsync("SearchPage");
-	}
-
-	[RelayCommand]
 	private async Task LogoutAsync()
 	{
 		await _authService.LogoutAsync();

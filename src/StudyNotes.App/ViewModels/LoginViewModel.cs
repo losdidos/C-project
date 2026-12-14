@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using StudyNotes.App.Services;
 using StudyNotes.Shared;
 
@@ -10,23 +9,24 @@ public partial class LoginViewModel : ObservableObject
 	private readonly IAuthService _authService;
 
 	[ObservableProperty]
-	public partial string Email { get; set; }
+	private string _email = "";
 
 	[ObservableProperty]
-	public partial string Password { get; set; }
+	private string _password = "";
 
 	[ObservableProperty]
-	public partial string ErrorMessage { get; set; }
+	private string _errorMessage = "";
+
+	public Command LoginCommand { get; }
+	public Command RegisterCommand { get; }
 
 	public LoginViewModel(IAuthService authService)
 	{
 		_authService = authService;
-		Email = "";
-		Password = "";
-		ErrorMessage = "";
+		LoginCommand = new Command(async () => await LoginAsync());
+		RegisterCommand = new Command(async () => await RegisterAsync());
 	}
 
-	[RelayCommand]
 	private async Task LoginAsync()
 	{
 		LoginRequest request = new LoginRequest();
@@ -42,7 +42,7 @@ public partial class LoginViewModel : ObservableObject
 		try
 		{
 			await _authService.LoginAsync(request);
-			await GoToDashboardAsync();
+			await Shell.Current.GoToAsync("//DashboardPage");
 		}
 		catch (ServiceException exception)
 		{
@@ -50,7 +50,6 @@ public partial class LoginViewModel : ObservableObject
 		}
 	}
 
-	[RelayCommand]
 	private async Task RegisterAsync()
 	{
 		RegisterRequest request = new RegisterRequest();
@@ -66,17 +65,11 @@ public partial class LoginViewModel : ObservableObject
 		try
 		{
 			await _authService.RegisterAsync(request);
-			await GoToDashboardAsync();
+			await Shell.Current.GoToAsync("//DashboardPage");
 		}
 		catch (ServiceException exception)
 		{
 			ErrorMessage = exception.Message;
 		}
-	}
-
-	private async Task GoToDashboardAsync()
-	{
-		Password = "";
-		await Shell.Current.GoToAsync("//DashboardPage");
 	}
 }

@@ -1,6 +1,6 @@
-namespace StudyNotes.Shared;
+namespace StudyNotes.Api.Models;
 
-public class NoteDto
+public class Note
 {
 	public int Id { get; set; }
 	public int NotebookId { get; set; }

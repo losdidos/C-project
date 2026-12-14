@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace StudyNotes.Shared;
 
-public class CreateNotebookRequest
+public class NotebookWriteDto
 {
 	[Required(ErrorMessage = "Give the notebook a name.")]
 	[MaxLength(100, ErrorMessage = "The name can be at most 100 characters.")]

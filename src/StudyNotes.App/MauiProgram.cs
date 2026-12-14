@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using StudyNotes.App.Services;
-using StudyNotes.App.Services.Mock;
+using StudyNotes.App.Services.Api;
 using StudyNotes.App.ViewModels;
 using StudyNotes.App.Views;
 
@@ -10,23 +10,24 @@ public static class MauiProgram
 {
 	public static MauiApp CreateMauiApp()
 	{
-		MauiAppBuilder builder = MauiApp.CreateBuilder();
-		builder.UseMauiApp<App>();
-		builder.ConfigureFonts(fonts =>
-		{
-			fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
-			fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
-		});
+		var builder = MauiApp.CreateBuilder();
+		builder
+			.UseMauiApp<App>()
+			.ConfigureFonts(fonts =>
+			{
+				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
+				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+			});
 
 #if DEBUG
 		builder.Logging.AddDebug();
 #endif
 
-		builder.Services.AddSingleton<MockData>();
-		builder.Services.AddSingleton<IAuthService, MockAuthService>();
-		builder.Services.AddSingleton<IPdfService, MockPdfService>();
-		builder.Services.AddSingleton<INotebookService, MockNotebookService>();
-		builder.Services.AddSingleton<INoteService, MockNoteService>();
+		builder.Services.AddSingleton<ApiClient>();
+		builder.Services.AddSingleton<IAuthService, ApiAuthService>();
+		builder.Services.AddSingleton<IPdfService, ApiPdfService>();
+		builder.Services.AddSingleton<INotebookService, ApiNotebookService>();
+		builder.Services.AddSingleton<INoteService, ApiNoteService>();
 		builder.Services.AddSingleton<IPdfPageRenderer, PdfPageRenderer>();
 
 		builder.Services.AddTransient<LoginViewModel>();

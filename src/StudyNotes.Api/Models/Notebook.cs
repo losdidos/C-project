@@ -1,10 +1,10 @@
-namespace StudyNotes.Shared;
+namespace StudyNotes.Api.Models;
 
-public class NotebookDto
+public class Notebook
 {
 	public int Id { get; set; }
+	public int UserId { get; set; }
 	public string Name { get; set; } = "";
 	public int PdfId { get; set; }
-	public string PdfName { get; set; } = "";
 	public DateTime CreatedAt { get; set; }
 }

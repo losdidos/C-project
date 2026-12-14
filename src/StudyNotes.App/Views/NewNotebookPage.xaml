@@ -7,14 +7,14 @@
 	Title="New notebook">
 
 	<ScrollView>
-		<VerticalStackLayout Padding="20" Spacing="12" MaximumWidthRequest="500">
+		<VerticalStackLayout Padding="20" Spacing="12">
 
-			<Label Text="Name" FontAttributes="Bold" />
+			<Label Text="Name" />
 			<Entry Placeholder="For example: Statistics week 3" Text="{Binding Name}" />
 
-			<Label Text="PDF" FontAttributes="Bold" />
+			<Label Text="PDF" />
 			<Picker Title="Choose a PDF you already uploaded" ItemsSource="{Binding Pdfs}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedPdf}" />
-			<Button Text="Or upload a new PDF" Command="{Binding UploadPdfCommand}" BackgroundColor="Gray" />
+			<Button Text="Or upload a new PDF" Command="{Binding UploadPdfCommand}" />
 
 			<Label Text="{Binding ErrorMessage}" TextColor="Red" />
 

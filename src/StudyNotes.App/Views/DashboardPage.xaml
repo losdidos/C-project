@@ -7,38 +7,32 @@
 	x:DataType="vm:DashboardViewModel"
 	Title="My notebooks">
 
-	<Grid RowDefinitions="Auto,Auto,*" Padding="15" RowSpacing="10">
+	<Grid RowDefinitions="Auto,Auto,*,Auto" Padding="15" RowSpacing="10">
 
-		<FlexLayout Grid.Row="0" Wrap="Wrap" JustifyContent="Start">
-			<Button Text="New notebook" Command="{Binding NewNotebookCommand}" Margin="0,0,10,10" />
-			<Button Text="My PDFs" Command="{Binding OpenPdfsCommand}" Margin="0,0,10,10" />
-			<Button Text="Search" Command="{Binding OpenSearchCommand}" Margin="0,0,10,10" />
-			<Button Text="Log out" Command="{Binding LogoutCommand}" BackgroundColor="Gray" Margin="0,0,10,10" />
-		</FlexLayout>
+		<HorizontalStackLayout Grid.Row="0" Spacing="10">
+			<Button Text="New notebook" Command="{Binding NewNotebookCommand}" />
+			<Button Text="My PDFs" Command="{Binding OpenPdfsCommand}" />
+			<Button Text="Search" Command="{Binding OpenSearchCommand}" />
+			<Button Text="Log out" Command="{Binding LogoutCommand}" />
+		</HorizontalStackLayout>
 
 		<Label Grid.Row="1" Text="{Binding ErrorMessage}" TextColor="Red" />
 
-		<CollectionView Grid.Row="2" ItemsSource="{Binding Notebooks}">
-			<CollectionView.EmptyView>
-				<Label Text="No notebooks yet. Press 'New notebook' to make one." Margin="0,20" HorizontalOptions="Center" />
-			</CollectionView.EmptyView>
+		<CollectionView SelectionMode="Single" Grid.Row="2" ItemsSource="{Binding Notebooks}" SelectedItem="{Binding SelectedNotebook}">
 			<CollectionView.ItemTemplate>
-				<DataTemplate x:DataType="shared:NotebookDto">
-					<Border Padding="12" Margin="0,0,0,8" StrokeShape="RoundRectangle 8">
-						<Border.GestureRecognizers>
-							<TapGestureRecognizer Command="{Binding OpenNotebookCommand, Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
-						</Border.GestureRecognizers>
-						<Grid ColumnDefinitions="*,Auto">
-							<VerticalStackLayout Grid.Column="0" VerticalOptions="Center">
-								<Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold" />
-								<Label Text="{Binding PdfName}" TextColor="Gray" />
-							</VerticalStackLayout>
-							<Button Grid.Column="1" Text="Delete" BackgroundColor="DarkRed" Command="{Binding DeleteNotebookCommand, Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
-						</Grid>
-					</Border>
+				<DataTemplate x:DataType="shared:NotebookReadDto">
+					<VerticalStackLayout Padding="10">
+						<Label Text="{Binding Name}" />
+						<Label Text="{Binding PdfName}" />
+					</VerticalStackLayout>
 				</DataTemplate>
 			</CollectionView.ItemTemplate>
 		</CollectionView>
+
+		<HorizontalStackLayout Grid.Row="3" Spacing="10">
+			<Button Text="Open" Command="{Binding OpenNotebookCommand}" />
+			<Button Text="Delete" Command="{Binding DeleteNotebookCommand}" />
+		</HorizontalStackLayout>
 
 	</Grid>
 

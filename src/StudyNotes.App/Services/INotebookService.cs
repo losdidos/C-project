@@ -4,8 +4,8 @@ namespace StudyNotes.App.Services;
 
 public interface INotebookService
 {
-	Task<List<NotebookDto>> GetNotebooksAsync();
-	Task<NotebookDto> GetNotebookAsync(int notebookId);
-	Task<NotebookDto> CreateNotebookAsync(CreateNotebookRequest request);
+	Task<List<NotebookReadDto>> GetNotebooksAsync();
+	Task<NotebookReadDto> GetNotebookAsync(int notebookId);
+	Task<NotebookReadDto> CreateNotebookAsync(NotebookWriteDto request);
 	Task DeleteNotebookAsync(int notebookId);
 }
