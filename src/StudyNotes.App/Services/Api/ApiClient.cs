@@ -65,7 +65,7 @@ public class ApiClient
 		request.Content = content;
 
 		
-		string? token = await SecureStorage.Default.GetAsync("token");
+		string? token = await SecureStorage.Default.GetAsync("token"); // retrieve the token from secure storage
 		if (!string.IsNullOrEmpty(token))
 		{
 			request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);

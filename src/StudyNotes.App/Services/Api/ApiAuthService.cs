@@ -21,7 +21,7 @@ public class ApiAuthService : IAuthService
 	public async Task<AuthResponse> LoginAsync(LoginRequest request)
 	{
 		AuthResponse response = await _api.PostAsync<AuthResponse>("auth/login", ApiClient.ToJson(request));
-		await SecureStorage.Default.SetAsync("token", response.Token);
+		await SecureStorage.Default.SetAsync("token", response.Token); // store the token securely
 		return response;
 	}
 

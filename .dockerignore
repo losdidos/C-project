@@ -4,4 +4,9 @@
 .vs
 .vscode
 .env
+.github
+.postman
+postman
+docs
+tests
 src/StudyNotes.App

@@ -55,7 +55,7 @@ public class AuthService : IAuthService
 			return null;
 		}
 
-		return CreateResponse(user);
+		return CreateResponse(user); //makes the token
 	}
 
 	private AuthResponse CreateResponse(User user)

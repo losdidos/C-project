@@ -29,7 +29,7 @@ public partial class LoginViewModel : ObservableObject
 
 	private async Task LoginAsync()
 	{
-		LoginRequest request = new LoginRequest();
+		LoginRequest request = new LoginRequest();  // create a new login request
 		request.Email = Email;
 		request.Password = Password;
 
